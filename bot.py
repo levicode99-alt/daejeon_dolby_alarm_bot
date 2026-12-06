@@ -183,7 +183,7 @@ def main():
     app.post_init = init_notified
 
     # 5분(300초)마다 자동 체크
-    app.job_queue.run_repeating(check_new_dates, interval=300, first=10)
+    app.job_queue.run_repeating(check_new_dates, interval=60, first=10)
 
     logger.info("봇 시작!")
     app.run_polling()
