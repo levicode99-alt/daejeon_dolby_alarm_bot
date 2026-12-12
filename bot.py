@@ -88,7 +88,8 @@ async def cmd_now(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     results.append(format_showtimes(branch_no, showtimes, label))
         except Exception as e:
             name = BRANCHES.get(branch_no, branch_no)
-            results.append(f"[{name}] 조회 실패: {e}\n")
+            # 에러 타입이 정확히 출력되도록 수정
+            results.append(f"[{name}] 조회 실패: {type(e).__name__} - {e}\n")
 
     if results:
         msg = "\n\n".join(results)
@@ -124,13 +125,13 @@ async def check_new_dates(context: ContextTypes.DEFAULT_TYPE):
             try:
                 await context.bot.send_message(chat_id=CHAT_ID, text=msg)
             except Exception as e:
-                logger.error(f"메시지 발송 실패: {e}")
+                logger.error(f"메시지 발송 실패: {type(e).__name__} - {e}")
 
             notified_dates.add(d)
             logger.info(f"알림 발송: {BRANCHES.get(WATCH_BRANCH)} {label}")
 
     except Exception as e:
-        logger.error(f"체크 실패: {e}")
+        logger.error(f"체크 실패: {type(e).__name__} - {e}")
 
     logger.info("자동 체크 완료")
 
@@ -144,7 +145,7 @@ async def init_notified(app: Application):
         notified_dates.update(existing_dates)
         logger.info(f"기존 오픈 날짜 {len(existing_dates)}개 등록")
     except Exception as e:
-        logger.error(f"초기화 실패: {e}")
+        logger.error(f"초기화 실패: {type(e).__name__} - {e}")
 
 
 # --- 헬스체크 서버 (Render 슬립 방지) ---
@@ -182,8 +183,8 @@ def main():
     # 시작 시 기존 날짜 처리 (재시작 후 중복 알림 방지)
     app.post_init = init_notified
 
-    # 5분(300초)마다 자동 체크
-    app.job_queue.run_repeating(check_new_dates, interval=60, first=10)
+    # 5분(300초)마다 자동 체크로 수정 (기존 60초는 차단 위험)
+    app.job_queue.run_repeating(check_new_dates, interval=300, first=10)
 
     logger.info("봇 시작!")
     app.run_polling()
